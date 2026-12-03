@@ -217,23 +217,14 @@ pub fn readFile(alloc: std.mem.Allocator, path: []const u8) !Computer {
     defer nums.deinit(alloc);
 
     var ri = &reader.interface;
-    while (ri.takeDelimiterExclusive(',')) |token| {
-        var t = token;
-        if (t[t.len - 1] == '\n') {
-            t = t[0 .. t.len - 1];
-        }
+    while (ri.takeDelimiter(',') catch |e| {
+        std.debug.print("Error reading file: {} after {d} ints from {s}\n", .{ e, nums.items.len, path });
+        return e;
+    }) |token| {
+        const t = std.mem.trimRight(u8, token, "\n");
+        if (t.len == 0) continue;
         const num = try aoc.input.parseInt(i64, t);
         try nums.append(alloc, num);
-    } else |err| switch (err) {
-        error.EndOfStream => {},
-        error.StreamTooLong,
-        error.ReadFailed,
-        => |e| {
-            std.debug.print("Error reading file: {} after {d} ints from {s}\n", .{ e, nums.items.len, path });
-            return e;
-            // return e;
-            // do nothing
-        },
     }
     return newComputer(alloc, nums.items);
 }

@@ -11,18 +11,14 @@ pub fn parseLines(path: []const u8, context: anytype, parseFun: fn (ctx: @TypeOf
 
     var i: u32 = 0;
     var ri = &reader.interface;
-    while (ri.takeDelimiterExclusive('\n')) |line| {
+    while (ri.takeDelimiter('\n') catch |err| {
+        std.debug.print("error {} after {d} lines\n", .{ err, i });
+        return err;
+    }) |line| {
         if (!try parseFun(context, line)) {
             return {};
         }
         i += 1;
-    } else |err| {
-        if (err == error.EndOfStream) {
-            return {};
-        } else {
-            std.debug.print("error {} after {d} lines\n", .{ err, i });
-            return err;
-        }
     }
 }
 
